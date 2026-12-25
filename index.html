@@ -1,16 +1,19 @@
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="dark">
+<html lang="pt-BR" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Finanças Web Tools — Calculadoras Financeiras</title>
-  <meta name="description" content="Suíte aberta de calculadoras financeiras rodando 100% no navegador: juros compostos, taxas equivalentes, desconto comercial, SAC vs. Price e dias úteis no Brasil." />
+  <meta name="description" content="Suíte aberta de calculadoras financeiras rodando 100% no navegador: juros compostos, taxas equivalentes, desconto comercial, SAC vs. Price, dias úteis no Brasil, CDB vs. LCI/LCA e Inflação & Juro Real." />
   <meta property="og:title" content="Finanças Web Tools — Calculadoras Financeiras" />
-  <meta property="og:description" content="Calculadoras de juros compostos, taxas equivalentes, desconto comercial, SAC vs. Price e dias úteis no Brasil em HTML, CSS e JS puros." />
+  <meta property="og:description" content="Calculadoras financeiras em HTML, CSS e JS puros com design institucional executivo." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://gabrielmenezesr.github.io/financas-web-tools/" />
-  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="stylesheet" href="css/styles.css?v=1.1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=1.2.0" />
+  <link rel="stylesheet" href="css/styles.css?v=1.2.0" />
 </head>
 <body>
   <header class="topbar">
@@ -29,7 +32,7 @@
       </div>
 
       <div class="topbar-actions">
-        <button type="button" id="btn-print" class="btn btn-ghost" title="Imprimir simulação atual">
+        <button type="button" id="btn-print" class="btn btn-topbar-ghost" title="Imprimir simulação atual">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="6 9 6 2 18 2 18 9"></polyline>
             <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
@@ -37,10 +40,10 @@
           </svg>
           <span>Imprimir</span>
         </button>
-        <button type="button" id="btn-theme" class="btn btn-ghost" aria-label="Alternar tema claro e escuro">
-          <span id="theme-label">Tema claro</span>
+        <button type="button" id="btn-theme" class="btn btn-topbar-ghost" aria-label="Alternar tema claro e escuro">
+          <span id="theme-label">Modo escuro</span>
         </button>
-        <a class="btn btn-outline" href="https://github.com/gabrielmenezesr/financas-web-tools" target="_blank" rel="noopener noreferrer">
+        <a class="btn btn-topbar-outline" href="https://github.com/gabrielmenezesr/financas-web-tools" target="_blank" rel="noopener noreferrer">
           GitHub
         </a>
       </div>
@@ -625,9 +628,9 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="js/finance-engine.js?v=1.1.0"></script>
-  <script src="js/renda-fixa-engine.js?v=1.1.0"></script>
-  <script src="js/inflacao-engine.js?v=1.1.0"></script>
-  <script src="js/app.js?v=1.1.0"></script>
+  <script src="js/finance-engine.js?v=1.2.0"></script>
+  <script src="js/renda-fixa-engine.js?v=1.2.0"></script>
+  <script src="js/inflacao-engine.js?v=1.2.0"></script>
+  <script src="js/app.js?v=1.2.0"></script>
 </body>
 </html>
