@@ -4,7 +4,7 @@
   const engine = window.FinancasEngine;
   const rfEngine = window.FinancasRendaFixa;
   const infEngine = window.FinancasInflacao;
-  const STORAGE_THEME = 'financas_web_tools_theme';
+  const STORAGE_THEME = 'financas_web_tools_theme_v2';
   const STORAGE_HISTORY = 'financas_web_tools_history';
   const MAX_HISTORY = 8;
 
@@ -60,20 +60,15 @@
     }, 2600);
   }
 
-  // Tema claro / escuro
+  // Tema claro institucional (padrão BMC) / modo escuro azul marinho opcional
   function initTheme() {
     const saved = localStorage.getItem(STORAGE_THEME);
-    const preferred =
-      saved === 'light' || saved === 'dark'
-        ? saved
-        : window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
-          ? 'light'
-          : 'dark';
+    const preferred = saved === 'dark' || saved === 'light' ? saved : 'light';
     applyTheme(preferred);
 
     $('btn-theme').addEventListener('click', () => {
-      const current = document.documentElement.getAttribute('data-theme') || 'dark';
-      const next = current === 'dark' ? 'light' : 'dark';
+      const current = document.documentElement.getAttribute('data-theme') || 'light';
+      const next = current === 'light' ? 'dark' : 'light';
       applyTheme(next);
       localStorage.setItem(STORAGE_THEME, next);
     });
@@ -81,7 +76,7 @@
 
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
-    setText('theme-label', theme === 'dark' ? 'Tema claro' : 'Tema escuro');
+    setText('theme-label', theme === 'light' ? 'Modo escuro' : 'Modo claro');
   }
 
   // Abas com suporte a teclado
