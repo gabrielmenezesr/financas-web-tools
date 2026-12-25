@@ -25,7 +25,8 @@ Todo o motor de cálculo é isolado em um módulo UMD puro (`js/finance-engine.j
 
 ### Principais recursos
 
-- **5 calculadoras integradas** com recálculo instantâneo conforme você digita
+- **7 calculadoras integradas** com recálculo instantâneo conforme você digita
+- **Comparação de cenários (A vs. B)** em Juros Compostos + estimativa de renda passiva mensal nominal
 - **Gráficos comparativos em SVG puro** (sem bibliotecas pesadas de gráficos)
 - **Exportação para CSV** (separador `;` e UTF-8 com BOM, pronto para abrir no Excel em português)
 - **Histórico local (`localStorage`)** para salvar e restaurar simulações recentes com um clique
@@ -40,11 +41,13 @@ Todo o motor de cálculo é isolado em um módulo UMD puro (`js/finance-engine.j
 
 | Módulo | O que calcula | Extras |
 |---|---|---|
-| **1. Juros Compostos** | Montante final, total investido, juros acumulados, rentabilidade e comparação contra juros simples com aportes mensais | Gráfico SVG (Compostos × Simples × Investido) + Exportar CSV |
+| **1. Juros Compostos** | Montante final, total investido, juros acumulados, rentabilidade e renda mensal nominal estimada | Comparação **Cenário A vs. B** no gráfico SVG + Exportar CSV |
 | **2. Taxas Equivalentes** | Conversão em capitalização composta entre diária (360 d.c. e 252 d.u.), mensal, trimestral, semestral e anual | Referência linear nominal (`mensal × 12`) |
 | **3. Desconto Comercial** | Desconto por fora de um título, despesas adicionais, valor líquido e taxas efetivas (no período, mensal e anual) | Barra proporcional *da face ao líquido* e detalhamento |
 | **4. SAC vs. Price** | Comparação completa entre Sistema de Amortização Constante e Tabela Price (parcelas, total pago e economia de juros) | Gráfico SVG das parcelas + tabela amostral + Exportar CSV completo |
 | **5. Dias Úteis BR** | Contagem de dias corridos, dias úteis (`D+1` até data final), fins de semana e feriados nacionais no Brasil | Páscoa móvel (Meeus/Jones/Butcher), 20/11 (Lei 14.759/2023) e opção de pontos facultativos (Carnaval e Corpus Christi) |
+| **6. CDB vs. LCI / LCA** | Rendimento líquido comparando título tributado e isento com tabela regressiva de IR e IOF (< 30d) | Atalhos de prazo + **ponto de equivalência (gross-up composto)** |
+| **7. Inflação & Juro Real** | Juro real exato pela Equação de Fisher, perda de poder de compra do dinheiro parado e capital necessário | Gráfico SVG comparando valor nominal, real investido e parado |
 
 ---
 
@@ -77,6 +80,15 @@ Preserva o fator anual efetivo $F_a = (1 + i_a)$:
 - **Feriado nacional móvel:** Sexta-feira Santa (`Páscoa - 2 dias`).
 - **Pontos facultativos opcionais:** Segunda e Terça de Carnaval (`Páscoa - 48` e `-47`) e Corpus Christi (`Páscoa + 60`).
 
+### 6. Renda Fixa — CDB vs. LCI / LCA (Tabela Regressiva + Gross-up)
+- **Alíquota de IR (Lei nº 11.033/2004):** até 180d (`22,5%`), 181–360d (`20,0%`), 361–720d (`17,5%`), acima de 720d (`15,0%`).
+- **IOF regressivo:** aplicado primeiro sobre o rendimento bruto para resgates entre 1 e 29 dias (96% a 3%); IR incide sobre o rendimento líquido de IOF.
+- **Equivalência exata:** calcula o `% do CDI` exato em que um título isento (LCI/LCA) empata no montante líquido com o CDB informado para aquele prazo.
+
+### 7. Inflação & Juro Real (Equação de Fisher)
+- **Juro real anual:** $r_{\text{real}} = \frac{1 + i_{\text{nominal}}}{1 + \pi} - 1$ (comparado contra a aproximação linear $i_{\text{nominal}} - \pi$).
+- **Poder de compra:** deflaciona tanto o capital investido quanto o capital parado pelo fator $(1 + \pi)^t$.
+
 ---
 
 ## Arquitetura e estrutura
@@ -85,20 +97,24 @@ Preserva o fator anual efetivo $F_a = (1 + i_a)$:
 financas-web-tools/
 ├── .github/
 │   └── workflows/
-│       └── ci.yml                 # Testes automáticos no Node.js 24 (push e PR)
+│       └── ci.yml                  # Testes automáticos no Node.js 24 (push e PR)
 ├── css/
-│   └── styles.css                 # Design system responsivo, tema escuro/claro e @media print
+│   └── styles.css                  # Design system responsivo, tema escuro/claro e @media print
 ├── js/
-│   ├── finance-engine.js          # Motor financeiro puro em UMD (navegador + Node)
-│   └── app.js                     # Interface, gráficos SVG, CSV e histórico localStorage
+│   ├── finance-engine.js           # Motor principal (juros, taxas, desconto, SAC/Price, dias úteis)
+│   ├── renda-fixa-engine.js        # Motor CDB vs. LCI/LCA (IR regressivo, IOF e gross-up)
+│   ├── inflacao-engine.js          # Motor de Equação de Fisher e poder de compra
+│   └── app.js                      # Interface, gráficos SVG, Cenário B, CSV e histórico local
 ├── tests/
-│   └── finance-engine.test.js     # Suíte de testes unitários com node:test
-├── .gitattributes                 # Padronização de finais de linha (LF)
+│   ├── finance-engine.test.js      # 9 testes do motor principal
+│   ├── renda-fixa-engine.test.js   # 4 testes de IR/IOF/gross-up
+│   └── inflacao-engine.test.js     # 3 testes da Equação de Fisher
+├── .gitattributes                  # Padronização de finais de linha (LF)
 ├── .gitignore
-├── .nojekyll                      # Publicação estática direta no GitHub Pages
-├── favicon.svg                    # Ícone vetorial
-├── index.html                     # Estrutura semântica e acessível das 5 abas
-├── LICENSE                        # Licença MIT
+├── .nojekyll                       # Publicação estática direta no GitHub Pages
+├── favicon.svg                     # Ícone vetorial
+├── index.html                      # Estrutura semântica e acessível das 7 abas
+├── LICENSE                         # Licença MIT
 └── README.md
 ```
 
@@ -124,21 +140,21 @@ Depois acesse `http://localhost:8080`.
 
 ### Executar os testes unitários
 
-Requer Node.js 18+ (testado no Node.js 24):
+Requer Node.js 18+ (testado no Node.js 24 — 16 testes em 3 suítes):
 
 ```bash
-node --test tests/finance-engine.test.js
+node --test tests/*.test.js
 ```
 
 ---
 
 ## Roadmap (próximas evoluções)
 
-- [ ] Comparador de investimentos **CDB vs. LCI/LCA** com tabela regressiva de IR
-- [ ] Simulador de **poder de compra / inflação acumulada**
-- [ ] Comparação de dois cenários lado a lado em Juros Compostos
+- [x] Comparador de investimentos **CDB vs. LCI/LCA** com tabela regressiva de IR e IOF (`v1.1.0`)
+- [x] Simulador de **poder de compra / inflação acumulada** pela Equação de Fisher (`v1.1.0`)
+- [x] Comparação de dois cenários lado a lado (**Cenário A vs. B**) em Juros Compostos (`v1.1.0`)
+- [ ] Simulador de **Meta de Independência Financeira** (cálculo do prazo para atingir uma renda passiva alvo)
 - [ ] Suporte offline completo como **PWA** (`manifest.json` + Service Worker)
-- [ ] Testes de interface automatizados em ambiente simulado
 
 ---
 
