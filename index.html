@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finanças Web Tools — Calculadoras Financeiras</title>
+  <meta name="description" content="Suíte aberta de calculadoras financeiras rodando 100% no navegador: juros compostos, taxas equivalentes, desconto comercial, SAC vs. Price e dias úteis no Brasil." />
+  <meta property="og:title" content="Finanças Web Tools — Calculadoras Financeiras" />
+  <meta property="og:description" content="Calculadoras de juros compostos, taxas equivalentes, desconto comercial, SAC vs. Price e dias úteis no Brasil em HTML, CSS e JS puros." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://gabrielmenezesr.github.io/financas-web-tools/" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+            <polyline points="16 7 22 7 22 13"></polyline>
+          </svg>
+        </span>
+        <div>
+          <h1 class="brand-title">Finanças Web Tools</h1>
+          <p class="brand-sub">Calculadoras financeiras 100% no navegador · Open Source (MIT)</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="btn-print" class="btn btn-ghost" title="Imprimir simulação atual">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          <span>Imprimir</span>
+        </button>
+        <button type="button" id="btn-theme" class="btn btn-ghost" aria-label="Alternar tema claro e escuro">
+          <span id="theme-label">Tema claro</span>
+        </button>
+        <a class="btn btn-outline" href="https://github.com/gabrielmenezesr/financas-web-tools" target="_blank" rel="noopener noreferrer">
+          GitHub
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <nav class="tabs" role="tablist" aria-label="Calculadoras disponíveis">
+      <button type="button" class="tab is-active" role="tab" id="tab-compostos" aria-selected="true" aria-controls="panel-compostos" data-tab="compostos">
+        Juros Compostos
+      </button>
+      <button type="button" class="tab" role="tab" id="tab-taxas" aria-selected="false" aria-controls="panel-taxas" data-tab="taxas">
+        Taxas Equivalentes
+      </button>
+      <button type="button" class="tab" role="tab" id="tab-desconto" aria-selected="false" aria-controls="panel-desconto" data-tab="desconto">
+        Desconto Comercial
+      </button>
+      <button type="button" class="tab" role="tab" id="tab-amortizacao" aria-selected="false" aria-controls="panel-amortizacao" data-tab="amortizacao">
+        SAC vs. Price
+      </button>
+      <button type="button" class="tab" role="tab" id="tab-dias-uteis" aria-selected="false" aria-controls="panel-dias-uteis" data-tab="dias-uteis">
+        Dias Úteis BR
+      </button>
+    </nav>
+
+    <!-- 1. Juros Compostos -->
+    <section id="panel-compostos" class="panel" role="tabpanel" aria-labelledby="tab-compostos">
+      <div class="grid-2">
+        <form id="form-compostos" class="card form-card" novalidate>
+          <div class="card-head">
+            <h2>Juros Compostos vs. Simples</h2>
+            <p>Projete a evolução de patrimônio com aportes mensais recorrentes.</p>
+          </div>
+
+          <div class="field">
+            <label for="jc-principal">Valor inicial (R$)</label>
+            <input type="number" id="jc-principal" min="0" step="100" value="10000" required />
+          </div>
+          <div class="field">
+            <label for="jc-aporte">Aporte mensal (R$)</label>
+            <input type="number" id="jc-aporte" min="0" step="50" value="1000" required />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="jc-taxa">Taxa mensal (% a.m.)</label>
+              <input type="number" id="jc-taxa" min="0" max="100" step="0.05" value="1.00" required />
+            </div>
+            <div class="field">
+              <label for="jc-meses">Prazo (meses)</label>
+              <input type="number" id="jc-meses" min="1" max="1200" step="1" value="60" required />
+            </div>
+          </div>
+
+          <p class="form-error" id="err-compostos" role="alert" aria-live="polite"></p>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar no histórico</button>
+            <button type="button" id="btn-csv-compostos" class="btn btn-outline">Exportar CSV</button>
+          </div>
+        </form>
+
+        <div class="results-col">
+          <div class="kpi-grid">
+            <div class="kpi kpi-accent">
+              <span class="kpi-label">Montante final (composto)</span>
+              <strong class="kpi-value" id="jc-out-montante">—</strong>
+              <span class="kpi-hint" id="jc-out-rentabilidade">—</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Total investido</span>
+              <strong class="kpi-value" id="jc-out-investido">—</strong>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Total em juros</span>
+              <strong class="kpi-value" id="jc-out-juros">—</strong>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Vantagem sobre juros simples</span>
+              <strong class="kpi-value" id="jc-out-vantagem">—</strong>
+              <span class="kpi-hint" id="jc-out-simples">—</span>
+            </div>
+          </div>
+
+          <div class="card chart-card">
+            <div class="chart-head">
+              <h3>Curva de crescimento</h3>
+              <div class="legend">
+                <span><i class="dot dot-primary"></i>Compostos</span>
+                <span><i class="dot dot-secondary"></i>Simples</span>
+                <span><i class="dot dot-muted"></i>Investido</span>
+              </div>
+            </div>
+            <div id="chart-compostos" class="chart-box" aria-label="Gráfico de evolução de juros compostos"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Taxas Equivalentes -->
+    <section id="panel-taxas" class="panel" role="tabpanel" aria-labelledby="tab-taxas" hidden>
+      <div class="grid-2">
+        <form id="form-taxas" class="card form-card" novalidate>
+          <div class="card-head">
+            <h2>Conversor de Taxas Equivalentes</h2>
+            <p>Converta taxas em regime de capitalização composta (bases 360 e 252 dias úteis).</p>
+          </div>
+
+          <div class="field">
+            <label for="tx-valor">Taxa informada (%)</label>
+            <input type="number" id="tx-valor" min="0" max="10000" step="0.01" value="1.25" required />
+          </div>
+          <div class="field">
+            <label for="tx-periodo">Período da taxa informada</label>
+            <select id="tx-periodo">
+              <option value="diaria360">Diária (base 360 dias corridos)</option>
+              <option value="diaria252">Diária (base 252 dias úteis)</option>
+              <option value="mensal" selected>Mensal (12 meses/ano)</option>
+              <option value="trimestral">Trimestral (4 trimestres/ano)</option>
+              <option value="semestral">Semestral (2 semestres/ano)</option>
+              <option value="anual">Anual (1 ano)</option>
+            </select>
+          </div>
+
+          <p class="form-error" id="err-taxas" role="alert" aria-live="polite"></p>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar no histórico</button>
+          </div>
+        </form>
+
+        <div class="results-col">
+          <div class="kpi-grid kpi-grid-3">
+            <div class="kpi">
+              <span class="kpi-label">Diária (360 d.c.)</span>
+              <strong class="kpi-value" id="tx-out-d360">—</strong>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Diária (252 d.u.)</span>
+              <strong class="kpi-value" id="tx-out-d252">—</strong>
+            </div>
+            <div class="kpi kpi-accent">
+              <span class="kpi-label">Mensal efetiva</span>
+              <strong class="kpi-value" id="tx-out-mensal">—</strong>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Trimestral efetiva</span>
+              <strong class="kpi-value" id="tx-out-trimestral">—</strong>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Semestral efetiva</span>
+              <strong class="kpi-value" id="tx-out-semestral">—</strong>
+            </div>
+            <div class="kpi kpi-accent">
+              <span class="kpi-label">Anual efetiva</span>
+              <strong class="kpi-value" id="tx-out-anual">—</strong>
+              <span class="kpi-hint" id="tx-out-nominal">—</span>
+            </div>
+          </div>
+
+          <div class="card info-card">
+            <h3>Fórmula utilizada</h3>
+            <p class="muted">
+              A equivalência composta preserva o fator de acumulação: <code>(1 + i_anual) = (1 + i_mensal)^12 = (1 + i_diaria)^360</code>.
+              A taxa anual nominal (<code>mensal × 12</code>) é exibida apenas como referência linear.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Desconto Comercial -->
+    <section id="panel-desconto" class="panel" role="tabpanel" aria-labelledby="tab-desconto" hidden>
+      <div class="grid-2">
+        <form id="form-desconto" class="card form-card" novalidate>
+          <div class="card-head">
+            <h2>Desconto Comercial Simples</h2>
+            <p>Simule o desconto por fora de um título, despesas e taxa efetiva equivalente.</p>
+          </div>
+
+          <div class="field">
+            <label for="dc-face">Valor de face (R$)</label>
+            <input type="number" id="dc-face" min="0.01" step="100" value="25000" required />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="dc-taxa">Taxa de desconto (% a.m.)</label>
+              <input type="number" id="dc-taxa" min="0" max="100" step="0.05" value="2.50" required />
+            </div>
+            <div class="field">
+              <label for="dc-prazo">Prazo (dias corridos)</label>
+              <input type="number" id="dc-prazo" min="1" max="3650" step="1" value="45" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="dc-despesas">Despesas / tarifas adicionais (R$)</label>
+            <input type="number" id="dc-despesas" min="0" step="10" value="45" required />
+          </div>
+
+          <p class="form-error" id="err-desconto" role="alert" aria-live="polite"></p>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar no histórico</button>
+          </div>
+        </form>
+
+        <div class="results-col">
+          <div class="kpi-grid">
+            <div class="kpi kpi-accent">
+              <span class="kpi-label">Valor líquido estimado</span>
+              <strong class="kpi-value" id="dc-out-liquido">—</strong>
+              <span class="kpi-hint" id="dc-out-pct-liquido">—</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Desconto no período</span>
+              <strong class="kpi-value" id="dc-out-desconto">—</strong>
+              <span class="kpi-hint" id="dc-out-taxa-periodo">—</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Custo total (desconto + despesas)</span>
+              <strong class="kpi-value" id="dc-out-custo">—</strong>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Taxa efetiva equivalente</span>
+              <strong class="kpi-value" id="dc-out-efetiva-mes">—</strong>
+              <span class="kpi-hint" id="dc-out-efetiva-ano">—</span>
+            </div>
+          </div>
+
+          <div class="card breakdown-card">
+            <h3>Composição: da face ao líquido</h3>
+            <div class="bar-stack" id="dc-bar-stack" aria-hidden="true"></div>
+            <dl class="breakdown-list" id="dc-breakdown"></dl>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. SAC vs. Price -->
+    <section id="panel-amortizacao" class="panel" role="tabpanel" aria-labelledby="tab-amortizacao" hidden>
+      <div class="grid-2">
+        <form id="form-amortizacao" class="card form-card" novalidate>
+          <div class="card-head">
+            <h2>Comparador SAC vs. Price</h2>
+            <p>Compare parcelas iniciais, finais e o total de juros nos dois sistemas.</p>
+          </div>
+
+          <div class="field">
+            <label for="am-valor">Valor financiado (R$)</label>
+            <input type="number" id="am-valor" min="1" step="1000" value="200000" required />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="am-taxa">Taxa mensal (% a.m.)</label>
+              <input type="number" id="am-taxa" min="0" max="100" step="0.05" value="0.95" required />
+            </div>
+            <div class="field">
+              <label for="am-meses">Prazo (meses)</label>
+              <input type="number" id="am-meses" min="1" max="600" step="1" value="60" required />
+            </div>
+          </div>
+
+          <p class="form-error" id="err-amortizacao" role="alert" aria-live="polite"></p>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar no histórico</button>
+            <button type="button" id="btn-csv-amortizacao" class="btn btn-outline">Exportar CSV</button>
+          </div>
+        </form>
+
+        <div class="results-col">
+          <div class="kpi-grid">
+            <div class="kpi kpi-accent">
+              <span class="kpi-label">Economia de juros no SAC</span>
+              <strong class="kpi-value" id="am-out-economia">—</strong>
+              <span class="kpi-hint">Diferença de juros pagos vs. Tabela Price</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">SAC — 1ª / Última parcela</span>
+              <strong class="kpi-value" id="am-out-sac-parcelas">—</strong>
+              <span class="kpi-hint" id="am-out-sac-juros">—</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Price — Parcela fixa</span>
+              <strong class="kpi-value" id="am-out-price-parcela">—</strong>
+              <span class="kpi-hint" id="am-out-price-juros">—</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Total pago (SAC / Price)</span>
+              <strong class="kpi-value" id="am-out-totais">—</strong>
+            </div>
+          </div>
+
+          <div class="card chart-card">
+            <div class="chart-head">
+              <h3>Evolução das parcelas</h3>
+              <div class="legend">
+                <span><i class="dot dot-primary"></i>SAC</span>
+                <span><i class="dot dot-secondary"></i>Price</span>
+              </div>
+            </div>
+            <div id="chart-amortizacao" class="chart-box" aria-label="Gráfico comparativo de parcelas SAC vs. Price"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card table-card">
+        <div class="table-head">
+          <h3>Amostra das parcelas (primeiras 12 e última)</h3>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Mês</th>
+                <th>Parcela SAC</th>
+                <th>Saldo SAC</th>
+                <th>Parcela Price</th>
+                <th>Saldo Price</th>
+              </tr>
+            </thead>
+            <tbody id="am-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Dias Úteis BR -->
+    <section id="panel-dias-uteis" class="panel" role="tabpanel" aria-labelledby="tab-dias-uteis" hidden>
+      <div class="grid-2">
+        <form id="form-dias-uteis" class="card form-card" novalidate>
+          <div class="card-head">
+            <h2>Calculadora de Dias Úteis (Brasil)</h2>
+            <p>Contagem de dias corridos e úteis considerando feriados nacionais oficiais (incluindo Páscoa móvel e 20/11).</p>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="du-inicio">Data inicial</label>
+              <input type="date" id="du-inicio" required />
+            </div>
+            <div class="field">
+              <label for="du-fim">Data final</label>
+              <input type="date" id="du-fim" required />
+            </div>
+          </div>
+
+          <label class="checkbox-field">
+            <input type="checkbox" id="du-facultativos" />
+            <span>Incluir pontos facultativos bancários (Carnaval e Corpus Christi)</span>
+          </label>
+
+          <p class="form-error" id="err-dias-uteis" role="alert" aria-live="polite"></p>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar no histórico</button>
+          </div>
+        </form>
+
+        <div class="results-col">
+          <div class="kpi-grid">
+            <div class="kpi kpi-accent">
+              <span class="kpi-label">Dias úteis</span>
+              <strong class="kpi-value" id="du-out-uteis">—</strong>
+              <span class="kpi-hint">Contagem D+1 até a data final</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Dias corridos</span>
+              <strong class="kpi-value" id="du-out-corridos">—</strong>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Sábados e domingos</span>
+              <strong class="kpi-value" id="du-out-fds">—</strong>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Feriados em dia útil</span>
+              <strong class="kpi-value" id="du-out-feriados">—</strong>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Feriados encontrados no período</h3>
+            <ul class="holiday-list" id="du-holiday-list"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Histórico local -->
+    <section class="card history-card" aria-label="Histórico recente de simulações">
+      <div class="history-head">
+        <div>
+          <h3>Histórico recente (salvo no seu navegador)</h3>
+          <p class="muted">Nenhum dado é enviado para servidores externos.</p>
+        </div>
+        <button type="button" id="btn-clear-history" class="btn btn-ghost">Limpar histórico</button>
+      </div>
+      <ul id="history-list" class="history-list"></ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>
+        © <span id="footer-year">2026</span>
+        <a href="https://github.com/gabrielmenezesr" target="_blank" rel="noopener noreferrer">Gabriel Menezes</a>
+        · Licença <a href="https://github.com/gabrielmenezesr/financas-web-tools/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT</a>
+      </p>
+      <p class="muted">Ferramenta aberta com finalidade educacional e informativa. Cálculos executados localmente.</p>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/finance-engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
