@@ -18,5 +18,5 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Executar testes unitários do motor financeiro
-        run: node --test tests/finance-engine.test.js
+      - name: Executar toda a suíte de testes unitários
+        run: node --test tests/*.test.js

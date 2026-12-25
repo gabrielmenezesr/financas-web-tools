@@ -10,7 +10,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://gabrielmenezesr.github.io/financas-web-tools/" />
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=1.1.0" />
 </head>
 <body>
   <header class="topbar">
@@ -64,6 +64,12 @@
       <button type="button" class="tab" role="tab" id="tab-dias-uteis" aria-selected="false" aria-controls="panel-dias-uteis" data-tab="dias-uteis">
         Dias Úteis BR
       </button>
+      <button type="button" class="tab" role="tab" id="tab-renda-fixa" aria-selected="false" aria-controls="panel-renda-fixa" data-tab="renda-fixa">
+        CDB vs. LCI/LCA
+      </button>
+      <button type="button" class="tab" role="tab" id="tab-inflacao" aria-selected="false" aria-controls="panel-inflacao" data-tab="inflacao">
+        Inflação &amp; Juro Real
+      </button>
     </nav>
 
     <!-- 1. Juros Compostos -->
@@ -94,6 +100,25 @@
             </div>
           </div>
 
+          <label class="checkbox-field">
+            <input type="checkbox" id="jc-comparar-b" />
+            <span>Comparar com Cenário B no gráfico</span>
+          </label>
+
+          <div id="jc-cenario-b-box" class="scenario-box" hidden>
+            <span class="scenario-title">Cenário B (comparativo)</span>
+            <div class="field-row">
+              <div class="field">
+                <label for="jc-b-aporte">Aporte B (R$/mês)</label>
+                <input type="number" id="jc-b-aporte" min="0" step="50" value="1500" />
+              </div>
+              <div class="field">
+                <label for="jc-b-taxa">Taxa B (% a.m.)</label>
+                <input type="number" id="jc-b-taxa" min="0" max="100" step="0.05" value="1.15" />
+              </div>
+            </div>
+          </div>
+
           <p class="form-error" id="err-compostos" role="alert" aria-live="polite"></p>
           <div class="form-actions">
             <button type="submit" class="btn btn-primary">Salvar no histórico</button>
@@ -115,9 +140,10 @@
             <div class="kpi">
               <span class="kpi-label">Total em juros</span>
               <strong class="kpi-value" id="jc-out-juros">—</strong>
+              <span class="kpi-hint" id="jc-out-renda-mensal">—</span>
             </div>
             <div class="kpi">
-              <span class="kpi-label">Vantagem sobre juros simples</span>
+              <span class="kpi-label" id="jc-label-comp">Vantagem sobre juros simples</span>
               <strong class="kpi-value" id="jc-out-vantagem">—</strong>
               <span class="kpi-hint" id="jc-out-simples">—</span>
             </div>
@@ -126,10 +152,11 @@
           <div class="card chart-card">
             <div class="chart-head">
               <h3>Curva de crescimento</h3>
-              <div class="legend">
+              <div class="legend" id="jc-legend">
                 <span><i class="dot dot-primary"></i>Compostos</span>
                 <span><i class="dot dot-secondary"></i>Simples</span>
                 <span><i class="dot dot-muted"></i>Investido</span>
+                <span id="jc-legend-b" hidden><i class="dot dot-success"></i>Cenário B</span>
               </div>
             </div>
             <div id="chart-compostos" class="chart-box" aria-label="Gráfico de evolução de juros compostos"></div>
@@ -423,6 +450,155 @@
       </div>
     </section>
 
+    <!-- 6. CDB vs. LCI/LCA -->
+    <section id="panel-renda-fixa" class="panel" role="tabpanel" aria-labelledby="tab-renda-fixa" hidden>
+      <div class="grid-2">
+        <form id="form-renda-fixa" class="card form-card" novalidate>
+          <div class="card-head">
+            <h2>Comparador CDB vs. LCI / LCA</h2>
+            <p>Aplica tabela regressiva de IR (22,5% a 15%), IOF (&lt; 30 dias) e calcula a taxa de empate (gross-up).</p>
+          </div>
+
+          <div class="field">
+            <label for="rf-valor">Valor aplicado (R$)</label>
+            <input type="number" id="rf-valor" min="1" step="1000" value="50000" required />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="rf-prazo">Prazo (dias corridos)</label>
+              <input type="number" id="rf-prazo" min="1" max="7300" step="1" value="365" required />
+            </div>
+            <div class="field">
+              <label for="rf-cdi">CDI anual (% a.a.)</label>
+              <input type="number" id="rf-cdi" min="0.1" max="100" step="0.05" value="14.15" required />
+            </div>
+          </div>
+
+          <div class="chip-row" aria-label="Atalhos de prazo">
+            <button type="button" class="chip" data-rf-days="180">180d (22,5%)</button>
+            <button type="button" class="chip" data-rf-days="365">365d (17,5%)</button>
+            <button type="button" class="chip" data-rf-days="721">721d (15%)</button>
+            <button type="button" class="chip" data-rf-days="1080">3 anos</button>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="rf-cdb">CDB (% do CDI)</label>
+              <input type="number" id="rf-cdb" min="0" max="500" step="1" value="110" required />
+            </div>
+            <div class="field">
+              <label for="rf-lci">LCI / LCA (% do CDI)</label>
+              <input type="number" id="rf-lci" min="0" max="500" step="1" value="92" required />
+            </div>
+          </div>
+
+          <p class="form-error" id="err-renda-fixa" role="alert" aria-live="polite"></p>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar no histórico</button>
+          </div>
+        </form>
+
+        <div class="results-col">
+          <div id="rf-winner-banner" class="winner-banner">
+            <span class="kpi-label">Melhor opção líquida neste prazo</span>
+            <strong id="rf-out-vencedor" class="kpi-value">—</strong>
+            <span id="rf-out-tributos" class="kpi-hint">—</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <span class="kpi-label">CDB — Líquido após IR/IOF</span>
+              <strong class="kpi-value" id="rf-out-cdb-montante">—</strong>
+              <span class="kpi-hint" id="rf-out-cdb-detalhe">—</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">LCI / LCA — Líquido (isento)</span>
+              <strong class="kpi-value" id="rf-out-lci-montante">—</strong>
+              <span class="kpi-hint" id="rf-out-lci-detalhe">—</span>
+            </div>
+          </div>
+
+          <div class="card info-card">
+            <h3>Ponto de equivalência (Gross-up)</h3>
+            <dl class="breakdown-list" id="rf-grossup-list"></dl>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Inflação & Juro Real -->
+    <section id="panel-inflacao" class="panel" role="tabpanel" aria-labelledby="tab-inflacao" hidden>
+      <div class="grid-2">
+        <form id="form-inflacao" class="card form-card" novalidate>
+          <div class="card-head">
+            <h2>Inflação &amp; Juro Real (Fisher)</h2>
+            <p>Descubra o ganho real acima da inflação e quanto o dinheiro parado perde em poder de compra.</p>
+          </div>
+
+          <div class="field">
+            <label for="inf-valor">Capital hoje (R$)</label>
+            <input type="number" id="inf-valor" min="1" step="1000" value="100000" required />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="inf-nominal">Rentabilidade nominal (% a.a.)</label>
+              <input type="number" id="inf-nominal" min="0" max="200" step="0.1" value="12.0" required />
+            </div>
+            <div class="field">
+              <label for="inf-ipca">Inflação média (% a.a.)</label>
+              <input type="number" id="inf-ipca" min="0" max="200" step="0.1" value="4.8" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="inf-anos">Horizonte (anos)</label>
+            <input type="number" id="inf-anos" min="1" max="100" step="1" value="10" required />
+          </div>
+
+          <p class="form-error" id="err-inflacao" role="alert" aria-live="polite"></p>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar no histórico</button>
+          </div>
+        </form>
+
+        <div class="results-col">
+          <div class="kpi-grid">
+            <div class="kpi kpi-accent">
+              <span class="kpi-label">Juro real exato (Fisher)</span>
+              <strong class="kpi-value" id="inf-out-real">—</strong>
+              <span class="kpi-hint" id="inf-out-linear">—</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Valor real do investimento (poder de compra hoje)</span>
+              <strong class="kpi-value" id="inf-out-valor-real">—</strong>
+              <span class="kpi-hint" id="inf-out-nominal">—</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Dinheiro parado (poder de compra)</span>
+              <strong class="kpi-value" id="inf-out-parado">—</strong>
+              <span class="kpi-hint" id="inf-out-perda">—</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">Para manter o mesmo poder de compra</span>
+              <strong class="kpi-value" id="inf-out-manter">—</strong>
+              <span class="kpi-hint" id="inf-out-acumulada">—</span>
+            </div>
+          </div>
+
+          <div class="card chart-card">
+            <div class="chart-head">
+              <h3>Nominal vs. Poder de Compra Real</h3>
+              <div class="legend">
+                <span><i class="dot dot-primary"></i>Nominal investido</span>
+                <span><i class="dot dot-success"></i>Real investido</span>
+                <span><i class="dot dot-secondary"></i>Parado (real)</span>
+              </div>
+            </div>
+            <div id="chart-inflacao" class="chart-box" aria-label="Gráfico de valor nominal versus poder de compra real"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Histórico local -->
     <section class="card history-card" aria-label="Histórico recente de simulações">
       <div class="history-head">
@@ -449,7 +625,9 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="js/finance-engine.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/finance-engine.js?v=1.1.0"></script>
+  <script src="js/renda-fixa-engine.js?v=1.1.0"></script>
+  <script src="js/inflacao-engine.js?v=1.1.0"></script>
+  <script src="js/app.js?v=1.1.0"></script>
 </body>
 </html>

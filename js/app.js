@@ -2,6 +2,8 @@
   'use strict';
 
   const engine = window.FinancasEngine;
+  const rfEngine = window.FinancasRendaFixa;
+  const infEngine = window.FinancasInflacao;
   const STORAGE_THEME = 'financas_web_tools_theme';
   const STORAGE_HISTORY = 'financas_web_tools_history';
   const MAX_HISTORY = 8;
@@ -237,47 +239,76 @@
   let lastCompostos = null;
   let lastAmortizacao = null;
 
-  // 1. Juros Compostos
+  // 1. Juros Compostos (+ Cenário B e estimativa de renda mensal)
   function updateCompostos() {
     setText('err-compostos', '');
     try {
+      const principal = Number($('jc-principal').value);
+      const aporteMensal = Number($('jc-aporte').value);
+      const taxaMensalPct = Number($('jc-taxa').value);
+      const meses = Number($('jc-meses').value);
+
       const res = engine.calcularJurosCompostos({
-        principal: Number($('jc-principal').value),
-        aporteMensal: Number($('jc-aporte').value),
-        taxaMensalPct: Number($('jc-taxa').value),
-        meses: Number($('jc-meses').value),
+        principal,
+        aporteMensal,
+        taxaMensalPct,
+        meses,
       });
       lastCompostos = res;
+
+      const rendaMensalEst = res.montanteFinal * (taxaMensalPct / 100);
+      const compararB = $('jc-comparar-b').checked;
+      $('jc-cenario-b-box').hidden = !compararB;
+      $('jc-legend-b').hidden = !compararB;
 
       setText('jc-out-montante', formatMoney(res.montanteFinal));
       setText('jc-out-rentabilidade', `Rendimento sobre capital: +${formatPct(res.rentabilidadePct, 2)}`);
       setText('jc-out-investido', formatMoney(res.totalInvestido));
       setText('jc-out-juros', formatMoney(res.totalJuros));
-      setText('jc-out-vantagem', `+${formatMoney(res.diferencaCompostoSimples)}`);
-      setText('jc-out-simples', `No juros simples seria ${formatMoney(res.montanteSimples)}`);
+      setText('jc-out-renda-mensal', `Renda mensal nominal no final: ~${formatMoney(rendaMensalEst)}/mês`);
 
-      renderLineChart(
-        'chart-compostos',
-        [
-          {
-            color: 'var(--text-muted)',
-            dash: '4 4',
-            width: '1.8',
-            points: res.serie.map((p) => ({ x: p.mes, y: p.investido })),
-          },
-          {
-            color: 'var(--secondary)',
-            width: '2',
-            points: res.serie.map((p) => ({ x: p.mes, y: p.saldoSimples })),
-          },
-          {
-            color: 'var(--accent)',
-            width: '2.8',
-            points: res.serie.map((p) => ({ x: p.mes, y: p.saldoComposto })),
-          },
-        ],
-        (m) => `Mês ${m}`
-      );
+      const chartSeries = [
+        {
+          color: 'var(--text-muted)',
+          dash: '4 4',
+          width: '1.8',
+          points: res.serie.map((p) => ({ x: p.mes, y: p.investido })),
+        },
+        {
+          color: 'var(--secondary)',
+          width: '2',
+          points: res.serie.map((p) => ({ x: p.mes, y: p.saldoSimples })),
+        },
+        {
+          color: 'var(--accent)',
+          width: '2.8',
+          points: res.serie.map((p) => ({ x: p.mes, y: p.saldoComposto })),
+        },
+      ];
+
+      if (compararB) {
+        const resB = engine.calcularJurosCompostos({
+          principal,
+          aporteMensal: Number($('jc-b-aporte').value),
+          taxaMensalPct: Number($('jc-b-taxa').value),
+          meses,
+        });
+        const diffB = resB.montanteFinal - res.montanteFinal;
+        setText('jc-label-comp', 'Cenário B vs. Cenário A');
+        setText('jc-out-vantagem', `${diffB >= 0 ? '+' : '−'}${formatMoney(Math.abs(diffB))}`);
+        setText('jc-out-simples', `Cenário B chega a ${formatMoney(resB.montanteFinal)}`);
+        chartSeries.push({
+          color: 'var(--success)',
+          width: '2.6',
+          points: resB.serie.map((p) => ({ x: p.mes, y: p.saldoComposto })),
+        });
+      } else {
+        setText('jc-label-comp', 'Vantagem sobre juros simples');
+        setText('jc-out-vantagem', `+${formatMoney(res.diferencaCompostoSimples)}`);
+        setText('jc-out-simples', `No juros simples seria ${formatMoney(res.montanteSimples)}`);
+      }
+
+      renderLineChart('chart-compostos', chartSeries, (m) => `Mês ${m}`);
       return res;
     } catch (err) {
       setText('err-compostos', err.message);
@@ -594,7 +625,123 @@
     if (item.tab === 'desconto') updateDesconto();
     if (item.tab === 'amortizacao') updateAmortizacao();
     if (item.tab === 'dias-uteis') updateDiasUteis();
+    if (item.tab === 'renda-fixa') updateRendaFixa();
+    if (item.tab === 'inflacao') updateInflacao();
     showToast('Simulação restaurada.');
+  }
+
+  // 6. CDB vs. LCI/LCA
+  function updateRendaFixa() {
+    setText('err-renda-fixa', '');
+    try {
+      const res = rfEngine.compararCdbLci({
+        valorAplicado: Number($('rf-valor').value),
+        prazoDias: Number($('rf-prazo').value),
+        cdiAnualPct: Number($('rf-cdi').value),
+        cdbPctCdi: Number($('rf-cdb').value),
+        lciPctCdi: Number($('rf-lci').value),
+      });
+
+      const vencTexto =
+        res.vencedor === 'empate'
+          ? 'Empate técnico no rendimento líquido'
+          : res.vencedor === 'lci'
+            ? `LCI / LCA vence por +${formatMoney(res.vantagemReais)}`
+            : `CDB vence por +${formatMoney(res.vantagemReais)}`;
+
+      setText('rf-out-vencedor', vencTexto);
+      setText(
+        'rf-out-tributos',
+        `IR regressivo no CDB: ${formatPct(res.aliquotaIrPct, 2)}${res.aliquotaIofPct > 0 ? ` · IOF: ${formatPct(res.aliquotaIofPct, 0)}` : ' · Isento de IOF (≥ 30d)'}`
+      );
+
+      setText('rf-out-cdb-montante', formatMoney(res.cdb.montanteLiquido));
+      setText(
+        'rf-out-cdb-detalhe',
+        `Líquido: +${formatMoney(res.cdb.rendimentoLiquido)} (IR −${formatMoney(res.cdb.ir)}${res.cdb.iof > 0 ? `, IOF −${formatMoney(res.cdb.iof)}` : ''}) · ${formatPct(res.cdb.taxaLiquidaAnualPct, 2)} a.a.`
+      );
+
+      setText('rf-out-lci-montante', formatMoney(res.lci.montanteLiquido));
+      setText(
+        'rf-out-lci-detalhe',
+        `Líquido: +${formatMoney(res.lci.rendimentoLiquido)} (isento) · ${formatPct(res.lci.taxaLiquidaAnualPct, 2)} a.a.`
+      );
+
+      const list = $('rf-grossup-list');
+      list.textContent = '';
+      [
+        [
+          `Para empatar com este CDB (${res.cdb.pctCdi}% CDI)`,
+          `LCI/LCA de ${formatPct(res.lciEquivalenteAoCdbPctCdi, 2)} do CDI`,
+        ],
+        [
+          `Para empatar com esta LCI/LCA (${res.lci.pctCdi}% CDI)`,
+          `CDB de ${formatPct(res.cdbEquivalenteALciPctCdi, 2)} do CDI`,
+        ],
+      ].forEach(([k, v]) => {
+        const row = document.createElement('div');
+        row.className = 'breakdown-row';
+        const dt = document.createElement('dt');
+        dt.textContent = k;
+        const dd = document.createElement('dd');
+        dd.textContent = v;
+        row.append(dt, dd);
+        list.appendChild(row);
+      });
+      return res;
+    } catch (err) {
+      setText('err-renda-fixa', err.message);
+      return null;
+    }
+  }
+
+  // 7. Inflação & Juro Real (Fisher)
+  function updateInflacao() {
+    setText('err-inflacao', '');
+    try {
+      const res = infEngine.calcularInflacaoEJuroReal({
+        valorInicial: Number($('inf-valor').value),
+        taxaNominalAnualPct: Number($('inf-nominal').value),
+        inflacaoAnualPct: Number($('inf-ipca').value),
+        anos: Number($('inf-anos').value),
+      });
+
+      setText('inf-out-real', `${formatPct(res.juroRealAnualPct, 2)} a.a.`);
+      setText('inf-out-linear', `Aproximação linear simples: ${formatPct(res.aproximacaoLinearPct, 2)} a.a.`);
+      setText('inf-out-valor-real', formatMoney(res.valorRealFinal));
+      setText('inf-out-nominal', `Valor nominal acumulado: ${formatMoney(res.valorNominalFinal)}`);
+      setText('inf-out-parado', formatMoney(res.poderCompraParadoFinal));
+      setText('inf-out-perda', `Perda de ${formatPct(res.perdaPoderParadoPct, 2)} sem rendimento`);
+      setText('inf-out-manter', formatMoney(res.capitalNecessarioManterPoder));
+      setText('inf-out-acumulada', `Inflação acumulada no período: ${formatPct(res.inflacaoAcumuladaPct, 2)}`);
+
+      renderLineChart(
+        'chart-inflacao',
+        [
+          {
+            color: 'var(--secondary)',
+            dash: '4 4',
+            width: '2',
+            points: res.serie.map((p) => ({ x: p.ano, y: p.poderCompraParado })),
+          },
+          {
+            color: 'var(--success)',
+            width: '2.6',
+            points: res.serie.map((p) => ({ x: p.ano, y: p.valorReal })),
+          },
+          {
+            color: 'var(--accent)',
+            width: '2.6',
+            points: res.serie.map((p) => ({ x: p.ano, y: p.valorNominal })),
+          },
+        ],
+        (a) => `Ano ${a}`
+      );
+      return res;
+    } catch (err) {
+      setText('err-inflacao', err.message);
+      return null;
+    }
   }
 
   // Inicialização
@@ -612,8 +759,21 @@
     $('du-fim').value = toIso(plus45);
 
     // Eventos em tempo real
-    ['jc-principal', 'jc-aporte', 'jc-taxa', 'jc-meses'].forEach((id) => {
+    ['jc-principal', 'jc-aporte', 'jc-taxa', 'jc-meses', 'jc-comparar-b', 'jc-b-aporte', 'jc-b-taxa'].forEach((id) => {
       $(id).addEventListener('input', updateCompostos);
+      $(id).addEventListener('change', updateCompostos);
+    });
+    ['rf-valor', 'rf-prazo', 'rf-cdi', 'rf-cdb', 'rf-lci'].forEach((id) => {
+      $(id).addEventListener('input', updateRendaFixa);
+    });
+    document.querySelectorAll('[data-rf-days]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        $('rf-prazo').value = chip.dataset.rfDays;
+        updateRendaFixa();
+      });
+    });
+    ['inf-valor', 'inf-nominal', 'inf-ipca', 'inf-anos'].forEach((id) => {
+      $(id).addEventListener('input', updateInflacao);
     });
     ['tx-valor', 'tx-periodo'].forEach((id) => {
       $(id).addEventListener('input', updateTaxas);
@@ -711,6 +871,41 @@
       });
     });
 
+    $('form-renda-fixa').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const res = updateRendaFixa();
+      if (!res) return;
+      saveHistoryItem({
+        tab: 'renda-fixa',
+        label: 'CDB vs. LCI/LCA',
+        summary: `CDB ${$('rf-cdb').value}% vs LCI ${$('rf-lci').value}% (${$('rf-prazo').value}d) → ${res.vencedor === 'lci' ? 'LCI vence' : res.vencedor === 'cdb' ? 'CDB vence' : 'Empate'}`,
+        inputs: {
+          'rf-valor': $('rf-valor').value,
+          'rf-prazo': $('rf-prazo').value,
+          'rf-cdi': $('rf-cdi').value,
+          'rf-cdb': $('rf-cdb').value,
+          'rf-lci': $('rf-lci').value,
+        },
+      });
+    });
+
+    $('form-inflacao').addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const res = updateInflacao();
+      if (!res) return;
+      saveHistoryItem({
+        tab: 'inflacao',
+        label: 'Inflação & Juro Real',
+        summary: `${$('inf-nominal').value}% nom. / ${$('inf-ipca').value}% inf. → Real ${formatPct(res.juroRealAnualPct, 2)} a.a.`,
+        inputs: {
+          'inf-valor': $('inf-valor').value,
+          'inf-nominal': $('inf-nominal').value,
+          'inf-ipca': $('inf-ipca').value,
+          'inf-anos': $('inf-anos').value,
+        },
+      });
+    });
+
     // Exportar CSV
     $('btn-csv-compostos').addEventListener('click', () => {
       if (!lastCompostos) return;
@@ -777,6 +972,8 @@
     updateDesconto();
     updateAmortizacao();
     updateDiasUteis();
+    updateRendaFixa();
+    updateInflacao();
     renderHistory(globalActivateTab);
   }
 
